@@ -11,12 +11,21 @@ services:
     ports:
       - "8000:8000"       # host:container
 
-    # Secrets are read from .env at runtime; they are NEVER baked into the image.
+    # Settings are read from .env at runtime; they are NEVER baked into the image.
     # .env must contain:
-    #   GEMINI_API_KEY=<your-key>
-    #   GEMINI_MODEL_NAME=gemini-2.5-flash-preview   (or whichever model)
+    #   OLLAMA_MODEL_NAME=qwen3.5:9b   (or whichever model you pulled into Ollama)
     env_file:
       - .env
+
+    # Ollama runs on the Docker host, not in this container. This overrides any
+    # OLLAMA_HOST in .env (which points at localhost for local runs) so the
+    # container reaches the host's Ollama instead. Change it if Ollama runs elsewhere.
+    environment:
+      OLLAMA_HOST: http://host.docker.internal:11434
+
+    # Makes host.docker.internal resolve on Linux too (Docker Desktop provides it).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
     restart: unless-stopped
 

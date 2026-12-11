@@ -138,17 +138,17 @@ class FileSaveError(HSLBaseError):
         self.detail = detail
 
 # ---------------------------------------------------------------------------
-# PDF conversion errors
+# PDF text extraction errors
 # ---------------------------------------------------------------------------
 
 class PDF2ImageNotInstalledError(HSLBaseError):
-    """pdf2image package is not installed."""
+    """pdf2image package is not installed (used for Poppler's page count)."""
 
     def __init__(self):
         super().__init__(
             message="Internal server error. Please try again.",
             error=(
-                f"pdf2image is required for PDF support.\n"
+                f"pdf2image is required for the PDF page-count check.\n"
                 f"Install it with: pip install pdf2image\n"
                 f"You also need Poppler on your system PATH:\n"
                 f"  Ubuntu/Debian : sudo apt-get install poppler-utils\n"
@@ -157,6 +157,40 @@ class PDF2ImageNotInstalledError(HSLBaseError):
             ),
             code=500,
         )
+
+
+class PyMuPDFNotInstalledError(HSLBaseError):
+    """pymupdf package is not installed."""
+
+    def __init__(self):
+        super().__init__(
+            message="Internal server error. Please try again.",
+            error="pymupdf is required for PDF text extraction. Install it with: pip install pymupdf",
+            code=500,
+        )
+
+
+class RapidOCRNotInstalledError(HSLBaseError):
+    """rapidocr or onnxruntime package is not installed."""
+
+    def __init__(self):
+        super().__init__(
+            message="Internal server error. Please try again.",
+            error="rapidocr and onnxruntime are required for OCR of scanned pages. Install them with: pip install rapidocr onnxruntime",
+            code=500,
+        )
+
+
+class OCREngineError(HSLBaseError):
+    """RapidOCR could not be initialised (e.g. its model files could not be loaded or downloaded)."""
+
+    def __init__(self, detail: str):
+        super().__init__(
+            message="Internal server error. Please try again.",
+            error=f"RapidOCR could not be initialised: {detail}",
+            code=500,
+        )
+        self.detail = detail
 
 
 class PDFNotFoundError(HSLBaseError):
@@ -186,7 +220,7 @@ class PopplerNotInstalledError(HSLBaseError):
 
 
 class PDFPageCountError(HSLBaseError):
-    """PDF page count could not be read."""
+    """PDF page count could not be read, or PyMuPDF and Poppler disagree on it."""
 
     def __init__(self, path: str, detail: str):
         super().__init__(
@@ -212,7 +246,7 @@ class PDFTooManyPagesError(HSLBaseError):
 
 
 class PDFConversionError(HSLBaseError):
-    """PDF-to-image conversion failed for an unexpected reason."""
+    """PDF-to-text conversion (text layer or OCR) failed for an unexpected reason."""
 
     def __init__(self, path: str, detail: str):
         super().__init__(
@@ -224,112 +258,96 @@ class PDFConversionError(HSLBaseError):
         self.detail = detail
 
 # ---------------------------------------------------------------------------
-# Gemini client errors
+# Ollama client errors
 # ---------------------------------------------------------------------------
 
-class GoogleGenAINotInstalledError(HSLBaseError):
-    """google-genai package is not installed."""
+class OllamaNotInstalledError(HSLBaseError):
+    """ollama package is not installed."""
 
     def __init__(self):
         super().__init__(
             message="Internal server error. Please try again.",
-            error="google-genai is required for Gemini support. Install it with: pip install google-genai.",
+            error="ollama is required for LLM support. Install it with: pip install ollama.",
             code=500,
         )
 
 
-class GeminiMissingAPIKeyError(HSLBaseError):
-    """GEMINI_API_KEY environment variable is not set."""
+class OllamaMissingModelNameError(HSLBaseError):
+    """OLLAMA_MODEL_NAME environment variable is not set."""
 
     def __init__(self):
         super().__init__(
             message="Internal server error. Please try again.",
-            error="GEMINI_API_KEY environment variable is not set.",
+            error="OLLAMA_MODEL_NAME environment variable is not set.",
             code=500,
         )
 
 
-class GeminiMissingModelNameError(HSLBaseError):
-    """GEMINI_MODEL_NAME environment variable is not set."""
+class OllamaConnectionError(HSLBaseError):
+    """The Ollama server could not be reached."""
 
-    def __init__(self):
+    def __init__(self, host: str, detail: str):
         super().__init__(
             message="Internal server error. Please try again.",
-            error="GEMINI_MODEL_NAME environment variable is not set.",
+            error=f"Could not reach the Ollama server at {host!r}: {detail}",
             code=500,
         )
-
-
-class GeminiAuthError(HSLBaseError):
-    """Gemini API key validation failed."""
-
-    def __init__(self, detail: str):
-        super().__init__(
-            message="Internal server error. Please try again.",
-            error=f"Gemini API key validation failed: {detail}",
-            code=500,
-        )
+        self.host   = host
         self.detail = detail
 
 
-class GeminiModelNotFoundError(HSLBaseError):
-    """Requested Gemini model is not available under the given API key."""
+class OllamaModelNotFoundError(HSLBaseError):
+    """Requested model has not been pulled into the Ollama server."""
 
     def __init__(self, model_name: str, available: list[str]):
         super().__init__(
             message="Internal server error. Please try again.",
-            error=f"Gemini model {model_name!r} is not available. Available models: {available}",
+            error=(
+                f"Ollama model {model_name!r} is not available. "
+                f"Pull it with: ollama pull {model_name}. Available models: {available}"
+            ),
             code=500,
         )
         self.model_name = model_name
         self.available  = available
 
 
-class GeminiImageNotFoundError(HSLBaseError):
-    """An image file passed to the Gemini API does not exist."""
-
-    def __init__(self, path: str):
-        super().__init__(
-            message="Internal server error. Please try again.",
-            error=f"Image file not found: {path!r}. Ensure the path is correct and the file exists.",
-            code=500,
-        )
-        self.path = path
-
-
-class GeminiImageReadError(HSLBaseError):
-    """An image file could not be read from disk."""
-
-    def __init__(self, path: str, detail: str):
-        super().__init__(
-            message="Internal server error. Please try again.",
-            error=f"Could not read image file {path!r}: {detail}",
-            code=500,
-        )
-        self.path   = path
-        self.detail = detail
-
-
-class GeminiAPICallError(HSLBaseError):
-    """Gemini API call failed."""
+class OllamaAPICallError(HSLBaseError):
+    """Ollama chat call failed."""
 
     def __init__(self, detail: str):
         super().__init__(
             message="Invoice extraction failed. Please try again.",
-            error=f"Gemini API call failed: {detail}",
+            error=f"Ollama API call failed: {detail}",
             code=500,
         )
         self.detail = detail
 
 
-class GeminiEmptyResponseError(HSLBaseError):
-    """Gemini returned a response but structured output could not be parsed."""
+class OllamaContextOverflowError(HSLBaseError):
+    """The prompt filled (or nearly filled) the model's context window, so Ollama may have truncated it."""
+
+    def __init__(self, used: int, num_ctx: int):
+        super().__init__(
+            message="The uploaded document is too long to process. Please upload a shorter document.",
+            error=(
+                f"Prompt used {used} of {num_ctx} context tokens; Ollama silently truncates prompts "
+                f"that do not fit. Raise the context window (num_ctx) or shorten the document."
+            ),
+            code=413,
+        )
+        self.used    = used
+        self.num_ctx = num_ctx
+
+
+class OllamaEmptyResponseError(HSLBaseError):
+    """Ollama returned a response but structured output could not be parsed."""
 
     def __init__(self):
         super().__init__(
             message="Invoice extraction failed. The document may be unreadable or unsupported.",
             error=(
-                "Gemini returned no structured output. "
+                "Ollama returned no structured output. "
                 "Check document quality, page count, or model configuration."
             ),
             code=500,

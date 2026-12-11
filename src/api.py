@@ -11,7 +11,7 @@ from fastapi import FastAPI, File as FastAPIFile, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from gemini_client import _DEFAULT_CONFIG_PATH, GeminiClient
+from ollama_client import _DEFAULT_CONFIG_PATH, OllamaClient
 from helper import cleanup_temp_file, load_config, resolve_paths, _TEMP_DIR
 from error import HSLBaseError, UnsupportedMediaTypeError, EmptyFileError, FileTooLargeError, FileSaveError
 
@@ -23,10 +23,10 @@ from logger import get_logger
 log = get_logger(__name__)
 
 # ---------------------------------------------------------------------------
-# Initialise GeminiClient and load extraction config
+# Initialise OllamaClient and load extraction config
 # ---------------------------------------------------------------------------
 
-_client = GeminiClient()
+_client = OllamaClient()
 _, _, _, _fields_of_interest = load_config(_DEFAULT_CONFIG_PATH)
 
 # ---------------------------------------------------------------------------
@@ -67,7 +67,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="HSL Invoice Extraction API",
-    description="Accepts a raw PDF body and returns structured JSON extracted by Gemini.",
+    description="Accepts a raw PDF body and returns structured JSON extracted by a local LLM (Qwen3.5 via Ollama).",
     version="1.0.0",
     lifespan=lifespan,
 )
