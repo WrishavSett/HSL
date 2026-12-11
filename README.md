@@ -309,14 +309,21 @@ Postman is a convenient way to test the `/extract` endpoint without writing any 
 
 **3. Send the request**
 
-Click **Send**. A successful extraction returns HTTP `200` with a JSON body containing the fields defined in `fields_of_interest`:
+Click **Send**. A successful extraction returns HTTP `200` with the fields defined in `fields_of_interest` under `data`:
 
 ```json
 {
-  "company_name": "DCG Data-Core Systems (India) Private Limited",
-  "invoice_no": "DC/25-26/03/0020",
-  "po_no": "DB&FP/1011/PO2/2025-26",
-  "subtotal": "13,92,000.00"
+  "success": true,
+  "code": 200,
+  "message": "Invoice data extracted successfully.",
+  "error": null,
+  "data": {
+    "company_name": "...",
+    "invoice_no": "...",
+    "po_no": "...",
+    "gst_no": "...",
+    "subtotal": "..."
+  }
 }
 ```
 
@@ -389,14 +396,21 @@ The endpoint accepts `multipart/form-data` with a single file field:
 
 **Response — `200 OK`**
 
-A flat JSON object with one key per entry in `fields_of_interest`. Field values are `null` if absent or unreadable in the document.
+A JSON envelope; `data` holds one key per entry in `fields_of_interest`. Field values are `""` if absent or unreadable in the document, and `null` only if the model's output lacks that path.
 
 ```json
 {
-  "company_name": "DCG Data-Core Systems (India) Private Limited",
-  "invoice_no": "DC/25-26/03/0020",
-  "po_no": "DB&FP/1011/PO2/2025-26",
-  "subtotal": "13,92,000.00"
+  "success": true,
+  "code": 200,
+  "message": "Invoice data extracted successfully.",
+  "error": null,
+  "data": {
+    "company_name": "...",
+    "invoice_no": "...",
+    "po_no": "...",
+    "gst_no": "...",
+    "subtotal": "..."
+  }
 }
 ```
 
